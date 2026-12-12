@@ -217,17 +217,17 @@ footer{
       <div class="campo campo-cra">
         <label for="inputCra">Seu CRA</label>
         <input type="text" id="inputCra" inputmode="decimal" placeholder="Ex.: 7,43, 743 ou 79" autocomplete="off">
-        <div class="ajuda">Escala de 0 a 10. Pode digitar com vírgula ou ponto (7,43) ou só os dígitos, sem separador: 743 vira 7,43, 79 vira 7,90 e 10 vira 10,00.</div>
+        <div class="ajuda">De 0 a 10. Digite 7,43, 7.43 ou 743. O valor 79 equivale a 7,90 e 10 equivale a 10,00.</div>
       </div>
       <div class="campo campo-matricula">
-        <label for="inputMatricula">Quatro primeiros dígitos da matrícula</label>
+        <label for="inputMatricula">Ano da matrícula (opcional)</label>
         <input type="text" id="inputMatricula" inputmode="numeric" placeholder="Ex.: 2023" autocomplete="off">
-        <div class="ajuda">Campo opcional. Também pode informar a matrícula completa; apenas os quatro primeiros dígitos serão considerados. A turma é definida pelo ano que aparece na matrícula. Matrículas iniciadas por 1 correspondem a ingresso anterior a 2017. Não é enviada nem guardada.</div>
+        <div class="ajuda">Use os quatro primeiros dígitos da matrícula. O campo também aceita a matrícula completa. Se começar por 1, o ingresso é anterior a 2017. A matrícula não é enviada nem salva.</div>
       </div>
       <div class="campo" id="campoAnoManual" style="display:none">
-        <label for="selectAno">Ano da matrícula</label>
+        <label for="selectAno">Escolher turma manualmente</label>
         <select id="selectAno"></select>
-        <div class="ajuda">Escolha o ano que aparece nos quatro primeiros dígitos da matrícula. Com o calendário atrasado, ele pode ser diferente do ano em que as aulas começaram: parte da turma 2025.2, por exemplo, começou as aulas em 2026 com matrícula de 2025. Escolher o ano aqui dispensa a matrícula, e informar a matrícula dispensa o ano.</div>
+        <div class="ajuda">Use o ano da matrícula, mesmo que as aulas tenham começado depois. A escolha substitui a matrícula digitada.</div>
       </div>
       <div class="campo campo-acao">
         <button id="btnConsultar" type="submit">Ver posição estimada</button>
@@ -633,17 +633,14 @@ function interpretarNota(texto){
   if(t.length===1) return {valor:parseInt(t,10)};
   // "10" e "100" são lidos como CRA 10,00, e não como 1,00.
   if(t==="10"||t==="100") return {valor:10};
-  const parteInteira=t.length===2?t.slice(0,1):t.slice(0,t.length-2);
-  const parteDecimal=t.length===2?t.slice(1)+"0":t.slice(-2);
-  const v=parseFloat(parteInteira+"."+parteDecimal);
+  const v=Number(t)/(t.length===2?10:100);
   if(!Number.isFinite(v)||v<0||v>10) return {erro:"Digite um CRA válido, entre 0 e 10."};
   return {valor:v};
 }
 
 function consultar(){
   const msg=$("msgErro");msg.classList.remove("visivel");msg.textContent="";
-  const brutoNota=$("inputCra").value;
-  const interpretada=interpretarNota(brutoNota);
+  const interpretada=interpretarNota($("inputCra").value);
   if(interpretada.erro){
     msg.textContent=interpretada.erro;
     msg.classList.add("visivel");
@@ -671,7 +668,7 @@ function consultar(){
     if(r.erro){
       $("campoAnoManual").style.display="block";
       msg.textContent=r.erro;msg.classList.add("visivel");
-      avisosLimite.push("Não foi possível estimar sua turma de ingresso a partir da matrícula informada. O resultado abaixo mostra apenas a posição no curso como um todo. Para comparar com sua turma, escolha o ano da matrícula no campo que apareceu no formulário e consulte novamente.");
+      avisosLimite.push("A estimativa considera apenas o curso. Para comparar com sua turma, escolha o ano da matrícula e consulte novamente.");
     }else if(r.anterior){
       semComparacaoPorTurma=true;
       avisosLimite.push("Matrículas iniciadas por 1 correspondem a ingresso anterior a "+ANO_MINIMO+". Para esse grupo não há comparação por turma, porque o ano exato de ingresso não é conhecido e o número de estudantes é pequeno demais. Abaixo aparece a posição estimada no curso.");
@@ -680,7 +677,6 @@ function consultar(){
       avisosLimite.push("A turma de "+r.ano+" não entra na comparação entre turmas, porque parte dela cursou apenas um período e parte ainda não tem notas lançadas. Abaixo aparece a posição estimada no curso.");
     }else grupoAluno=r.grupo;
   }
-  inputMatricula.value=mat;
 
   if(grupoAluno&&grupoAluno.anos.length>1){
     avisosLimite.push("Sua turma de ingresso ("+grupoAluno.rotulo+") foi reunida com outra(s) turma(s) nesta comparação, para preservar uma estimativa segura e anônima. O resultado abaixo reflete o conjunto reunido, não apenas os colegas do seu ano.");
@@ -774,6 +770,11 @@ function cartao(rotulo,valor,detalhe,tipo){
   return d;
 }
 
+// Um resultado só vale para os valores que o produziram.
+$("formConsulta").addEventListener("input",()=>{
+  $("resultado").classList.remove("visivel");
+  $("msgErro").classList.remove("visivel");
+});
 $("formConsulta").addEventListener("submit",e=>{e.preventDefault();consultar();});
 </script>
 </body>
